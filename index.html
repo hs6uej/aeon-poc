@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEON POC System - Full Version</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #f3f4f6; }
+        .bg-aeon-purple { background-color: #4B248B; }
+        .text-aeon-purple { color: #4B248B; }
+
+        /* Smartphone Frame Premium Look */
+        .phone-container {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            margin: 0 auto;
+            background: #1a1a1a;
+            border-radius: 3.5rem;
+            padding: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            border: 2px solid #333;
+        }
+
+        .phone-screen {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 9 / 19; 
+            background: #000;
+            border-radius: 2.5rem;
+            overflow: hidden;
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 130px;
+            height: 28px;
+            background: #1a1a1a;
+            border-bottom-left-radius: 1.25rem;
+            border-bottom-right-radius: 1.25rem;
+            z-index: 50;
+        }
+
+        /* Hide Iframe Scrollbar */
+        iframe::-webkit-scrollbar { display: none; }
+        iframe { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Chat Window Styling */
+        .chat-window { 
+            display: none; 
+            flex-direction: column; 
+            position: fixed;
+            background: white;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            border: 1px solid #e5e7eb;
+            z-index: 2000;
+            transition: all 0.3s ease;
+        }
+
+        @media (min-width: 641px) {
+            .chat-window { width: 380px; height: 600px; right: 24px; bottom: 90px; border-radius: 2rem; }
+        }
+
+        @media (max-width: 640px) {
+            .chat-window { width: 100%; height: 100%; bottom: 0; right: 0; border-radius: 0; }
+        }
+
+        .chat-window.active { display: flex; }
+        .chat-bubble { max-width: 85%; min-width: 70px; word-wrap: break-word; }
+
+        /* Typing Dots Animation */
+        .typing-dots span {
+            width: 6px; height: 6px; margin: 0 2px;
+            background-color: #9ca3af; border-radius: 50%;
+            display: inline-block; animation: bounce 1.4s infinite ease-in-out both;
+        }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1.0); } }
+
+        .markdown-text strong { font-weight: 700 !important; color: #000 !important; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <header class="bg-white border-b shadow-sm p-4 sticky top-0 z-[1000]">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <img src="https://www.aeon.co.th/aeon/application/common/images/fav/CI-Logo-512x512.png" alt="AEON" class="h-10 md:h-12">
+                <img src="https://www.sun-system.com/assets/img/logo.png" alt="SUNSYSTEMS" class="h-10 md:h-12">
+                <span class="font-bold text-gray-400 text-lg ml-2">POC</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="https://aeon-chat-history.ask-genie.info/" target="_blank" class="hidden lg:flex text-blue-600 font-bold items-center gap-1">
+                    <i class="fas fa-history"></i> ประวัติแชท
+                </a>
+                <span id="userBadge" class="hidden items-center gap-2 bg-purple-50 text-purple-700 px-3 py-1.5 rounded-full text-sm font-medium">
+                    <i class="fas fa-user-circle"></i><span id="userName"></span>
+                </span>
+                <a id="adminLink" href="/admin" class="hidden items-center gap-1 text-purple-600 hover:text-purple-800 text-sm font-semibold transition-colors">
+                    <i class="fas fa-shield-halved"></i><span class="hidden lg:inline">Admin</span>
+                </a>
+                <a href="/logout" class="flex items-center gap-1 text-gray-400 hover:text-red-500 text-sm transition-colors">
+                    <i class="fas fa-sign-out-alt"></i><span class="hidden lg:inline">ออก</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center py-10 px-6">
+        <div class="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            
+            <div class="bg-purple-50 rounded-3xl p-10 border border-purple-100 flex flex-col items-center text-center shadow-sm">
+                <div class="w-20 h-20 bg-aeon-purple text-white rounded-full flex items-center justify-center text-3xl mb-6 shadow-lg">
+                    <i class="fas fa-headset"></i>
+                </div>
+                <h2 class="text-3xl font-extrabold text-gray-900 mb-4">ระบบ Inbound Call</h2>
+                <p class="text-gray-600 mb-8 text-lg leading-relaxed">โทรสอบถามข้อมูลเพิ่มเติมได้ทันที</p>
+                <div class="bg-white px-10 py-5 rounded-full shadow-inner border-2 border-purple-200 flex items-center gap-4">
+                    <i class="fas fa-phone-alt text-2xl text-aeon-purple animate-pulse"></i>
+                    <span class="text-4xl font-extrabold text-aeon-purple tracking-wider">02-400-4000</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center">
+                <div class="text-center mb-6">
+                    <h2 class="text-3xl font-extrabold text-gray-900 mb-2">ระบบ Outbound Call</h2>
+                    <p class="text-gray-600">ทำรายการเพื่อให้เจ้าหน้าที่จะติดต่อกลับหาคุณ</p>
+                </div>
+                <div class="phone-container">
+                    <div class="phone-notch"></div>
+                    <div class="phone-screen">
+                        <iframe src="https://aeon-doc-demand.ask-genie.info/" class="w-full h-full border-none" scrolling="no"></iframe>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div class="fixed bottom-6 right-6 z-[2000]">
+        <button onclick="toggleChat()" class="bg-aeon-purple text-white p-5 rounded-full shadow-2xl hover:scale-110 transition-all active:scale-90">
+            <i class="fas fa-comment-dots text-3xl"></i>
+        </button>
+    </div>
+
+    <div id="chatWindow" class="chat-window">
+        <div class="bg-aeon-purple p-5 text-white flex justify-between items-center rounded-t-2xl lg:rounded-t-[2rem]">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-white rounded-full p-1"><img src="https://www.aeon.co.th/aeon/application/common/images/fav/CI-Logo-512x512.png"></div>
+                <div>
+                    <span class="font-bold block text-sm">AEON Assistant</span>
+                    <span class="text-[10px] opacity-70">POC Chatbot System</span>
+                </div>
+            </div>
+            <button onclick="toggleChat()" class="p-2"><i class="fas fa-times text-xl"></i></button>
+        </div>
+
+        <div id="chatMessages" class="flex-1 p-5 overflow-y-auto space-y-6 text-sm bg-gray-50/50"></div>
+
+        <div class="p-4 bg-white border-t flex gap-2 items-center rounded-b-2xl lg:rounded-b-[2rem]">
+            <input id="userInput" type="text" placeholder="สอบถามข้อมูลที่นี่..." class="flex-1 bg-gray-100 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-200 transition-all text-sm">
+            <button onclick="sendMessage()" class="bg-aeon-purple text-white w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition-all hover:bg-purple-900">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const chatSessionId = "AEON_" + Math.random().toString(36).substr(2, 9);
+        
+        function toggleChat() { 
+            document.getElementById('chatWindow').classList.toggle('active'); 
+        }
+
+        function addMessageUI(text, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = sender === 'user' ? 'flex justify-end' : 'flex items-start space-x-3';
+            
+            if (sender === 'user') {
+                div.innerHTML = `<div class="chat-bubble bg-aeon-purple text-white p-4 rounded-2xl rounded-tr-none shadow-md font-light text-sm">${text}</div>`;
+            } else {
+                const htmlContent = marked.parse(text);
+                div.innerHTML = `
+                    <div class="w-8 h-8 flex-shrink-0 bg-purple-100 rounded-xl flex items-center justify-center text-aeon-purple shadow-sm"><i class="fas fa-robot"></i></div>
+                    <div class="chat-bubble markdown-text bg-white p-4 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-gray-800 leading-relaxed font-light">
+                        ${htmlContent}
+                    </div>`;
+            }
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTyping() {
+            const chatMessages = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.id = 'typing-box';
+            div.className = 'flex items-start space-x-3';
+            div.innerHTML = `
+                <div class="w-8 h-8 flex-shrink-0 bg-purple-100 rounded-xl flex items-center justify-center text-aeon-purple shadow-sm"><i class="fas fa-robot"></i></div>
+                <div class="bg-white p-4 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 flex items-center">
+                    <div class="typing-dots"><span></span><span></span><span></span></div>
+                </div>`;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        window.onload = async () => {
+            document.getElementById('chatWindow').classList.add('active');
+            addMessageUI("สวัสดีค่ะ ยินดีต้อนรับสู่บริการข้อมูล **อิออน (AEON)** สำหรับ POC วันนี้มีเรื่องไหนให้ช่วยดูแลดีคะ?", "bot");
+            // Load user info
+            try {
+                const r = await fetch('/api/auth/status');
+                const d = await r.json();
+                if (d.isLoggedIn && d.user) {
+                    document.getElementById('userName').textContent = d.user.displayName;
+                    document.getElementById('userBadge').style.display = 'inline-flex';
+                    if (d.user.role === 'admin') document.getElementById('adminLink').style.display = 'inline-flex';
+                }
+            } catch {}
+        };
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessageUI(text, 'user');
+            input.value = '';
+            showTyping();
+
+            try {
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, sessionId: chatSessionId })
+                });
+                const data = await res.json();
+                
+                const loader = document.getElementById('typing-box');
+                if (loader) loader.remove();
+                addMessageUI(data.output, 'bot');
+            } catch (e) {
+                if (document.getElementById('typing-box')) document.getElementById('typing-box').remove();
+                addMessageUI('ขออภัยค่ะ ระบบขัดข้อง กรุณาลองใหม่นะคะ', 'bot');
+            }
+        }
+
+        document.getElementById('userInput').addEventListener('keypress', (e) => { 
+            if (e.key === 'Enter') sendMessage(); 
+        });
+    </script>
+</body>
+</html>

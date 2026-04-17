@@ -1,0 +1,17 @@
+services:
+  aeon-chat:
+    build: .
+    container_name: aeon-chat
+    ports:
+      - "1556:1556"
+    environment:
+      - N8N_WEBHOOK_URL=https://n8n.ask-genie.info/webhook/aeon-chat
+      - SESSION_SECRET=63cfc3ae-b662-4f1c-92d0-238f597128e4
+      - ADMIN_EMAIL=hs6uej@gmail.com
+      - ADMIN_PASSWORD=16299003229511
+      - GMAIL_USER=hs6uej@gmail.com
+      - GMAIL_APP_PASSWORD=jaejodfxdmnfzbsv
+      - BASE_URL=https://aeon.ask-genie.info
+    volumes:
+      - ./data:/app/data
+    restart: always

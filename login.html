@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEON Chat - เข้าสู่ระบบ</title>
+    <meta name="description" content="เข้าสู่ระบบ AEON Chat System ด้วย QR Code">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        body { font-family: 'Kanit', sans-serif; }
+        .auth-bg {
+            background: linear-gradient(135deg, #1a0533 0%, #4B248B 40%, #2d1854 100%);
+            min-height: 100vh;
+            position: relative; overflow: hidden;
+        }
+        .glass-card {
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.3; animation: drift 20s infinite alternate; }
+        @keyframes drift { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(60px,-40px) scale(1.2); } }
+        .pulse-ring { animation: pulseRing 2s ease-out infinite; }
+        @keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(75,36,139,0.4); } 100% { box-shadow: 0 0 0 20px rgba(75,36,139,0); } }
+    </style>
+</head>
+<body class="auth-bg flex items-center justify-center p-4">
+    <!-- Background orbs -->
+    <div class="orb" style="width:400px;height:400px;background:#7c3aed;top:-100px;left:-100px;"></div>
+    <div class="orb" style="width:300px;height:300px;background:#a855f7;bottom:-50px;right:-80px;animation-delay:5s;"></div>
+
+    <div class="glass-card rounded-3xl p-8 md:p-10 max-w-md w-full shadow-2xl relative z-10">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+            <div class="w-20 h-20 mx-auto bg-gradient-to-br from-purple-600 to-purple-900 rounded-2xl flex items-center justify-center mb-4 shadow-lg pulse-ring">
+                <img src="https://www.aeon.co.th/aeon/application/common/images/fav/CI-Logo-512x512.png" class="h-12">
+            </div>
+            <h1 id="page-title" class="text-2xl font-bold text-gray-900">AEON Chat System</h1>
+            <p class="text-gray-500 text-sm mt-1">สแกน QR Code หรือกรอก Token เพื่อเข้าสู่ระบบ</p>
+        </div>
+
+        <!-- Error -->
+        <div id="errorMsg" class="hidden bg-red-50 border border-red-200 text-red-600 rounded-xl p-4 mb-6 text-sm text-center">
+            <i class="fas fa-exclamation-circle mr-2"></i><span id="errorText"></span>
+        </div>
+
+        <!-- QR Scanner -->
+        <div class="bg-gray-50 rounded-2xl p-4 mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-sm font-semibold text-gray-700"><i class="fas fa-qrcode mr-2 text-purple-600"></i>สแกน QR Code</span>
+                <button onclick="toggleScanner()" id="scanBtn" class="text-xs bg-purple-600 text-white px-3 py-1.5 rounded-lg hover:bg-purple-700 transition-colors">
+                    <i class="fas fa-camera mr-1"></i>เปิดกล้อง
+                </button>
+            </div>
+            <div id="qr-reader" class="rounded-xl overflow-hidden" style="display:none;"></div>
+        </div>
+
+        <div class="flex items-center gap-3 mb-6">
+            <div class="flex-1 h-px bg-gray-200"></div>
+            <span class="text-xs text-gray-400">หรือ</span>
+            <div class="flex-1 h-px bg-gray-200"></div>
+        </div>
+
+        <!-- Token Input -->
+        <div class="mb-6">
+            <label class="text-sm font-semibold text-gray-700 mb-2 block">
+                <i class="fas fa-key mr-2 text-purple-600"></i>กรอก Invite Token
+            </label>
+            <div class="flex gap-2">
+                <input id="tokenInput" type="text" placeholder="วาง token ที่ได้รับจากอีเมล..."
+                    class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-400 transition-all text-sm">
+                <button onclick="verifyToken()" class="bg-purple-600 text-white px-5 rounded-xl hover:bg-purple-700 transition-colors shadow-lg shadow-purple-200">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Admin link -->
+        <div class="text-center">
+            <a href="/admin" class="text-xs text-gray-400 hover:text-purple-600 transition-colors">
+                <i class="fas fa-shield-halved mr-1"></i>เข้าสู่ระบบ Admin
+            </a>
+        </div>
+    </div>
+
+    <script>
+        let html5QrCode = null, scannerOn = false;
+
+        // Check error params
+        const p = new URLSearchParams(location.search);
+        if (p.get('error') === 'invalid') showErr('Token ไม่ถูกต้อง กรุณาติดต่อ Admin เพื่อรับ invite ใหม่');
+        if (p.get('error') === 'expired') showErr('Token หมดอายุแล้ว กรุณาติดต่อ Admin เพื่อรับ invite ใหม่');
+
+        function showErr(msg) {
+            document.getElementById('errorText').textContent = msg;
+            document.getElementById('errorMsg').classList.remove('hidden');
+        }
+
+        function toggleScanner() { scannerOn ? stopScanner() : startScanner(); }
+
+        function startScanner() {
+            const el = document.getElementById('qr-reader');
+            el.style.display = 'block';
+            html5QrCode = new Html5Qrcode("qr-reader");
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                (text) => {
+                    stopScanner();
+                    location.href = text.includes('/auth/verify/') ? text : '/auth/verify/' + text;
+                },
+                () => {}
+            ).catch(() => {
+                showErr('ไม่สามารถเปิดกล้องได้ กรุณาใช้วิธีกรอก Token แทน');
+                el.style.display = 'none';
+            });
+            scannerOn = true;
+            document.getElementById('scanBtn').innerHTML = '<i class="fas fa-times mr-1"></i>ปิดกล้อง';
+        }
+
+        function stopScanner() {
+            if (html5QrCode) html5QrCode.stop().then(() => {
+                html5QrCode.clear();
+                document.getElementById('qr-reader').style.display = 'none';
+                scannerOn = false;
+                document.getElementById('scanBtn').innerHTML = '<i class="fas fa-camera mr-1"></i>เปิดกล้อง';
+            });
+        }
+
+        function verifyToken() {
+            let t = document.getElementById('tokenInput').value.trim();
+            if (!t) return;
+            // If user pasted full URL, extract just the token
+            if (t.includes('/auth/verify/')) {
+                t = t.split('/auth/verify/').pop();
+            }
+            location.href = '/auth/verify/' + t;
+        }
+        document.getElementById('tokenInput').addEventListener('keypress', e => { if (e.key === 'Enter') verifyToken(); });
+    </script>
+</body>
+</html>
